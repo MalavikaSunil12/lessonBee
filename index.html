@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LessonBee - Educational Notebook LLM</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bee: {
+              50: '#FEFCE8',
+              100: '#FEF9C3',
+              400: '#FACC15',
+              500: '#EAB308',
+              600: '#CA8A04',
+              900: '#713F12',
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Icons (FontAwesome) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Math Formula Support (KaTeX) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Libraries for PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    /* Custom Bee Animations */
+    @keyframes hover {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-8px) rotate(3deg); }
+    }
+    @keyframes flap {
+      0%, 100% { transform: rotateY(0deg) rotate(-30deg); }
+      50% { transform: rotateY(70deg) rotate(-30deg); }
+    }
+    @keyframes flapRight {
+      0%, 100% { transform: rotateY(0deg) rotate(25deg); }
+      50% { transform: rotateY(70deg) rotate(25deg); }
+    }
+    
+    .bee-wrapper {
+      animation: hover 3s ease-in-out infinite;
+      display: inline-block;
+    }
+    .bee-wing-l {
+      transform-origin: center;
+      animation: flap 0.1s infinite alternate;
+    }
+    .bee-wing-r {
+      transform-origin: center;
+      animation: flapRight 0.1s infinite alternate;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #FACC15; border-radius: 4px; }
+    
+    .hide { display: none !important; }
+
+    /* Neo-brutalist custom styling shadows */
+    .brutal-shadow {
+      box-shadow: 4px 4px 0px 0px #000;
+    }
+    .dark .brutal-shadow {
+      box-shadow: 4px 4px 0px 0px #FACC15;
+    }
+    .brutal-shadow-lg {
+      box-shadow: 8px 8px 0px 0px #000;
+    }
+    .dark .brutal-shadow-lg {
+      box-shadow: 8px 8px 0px 0px #FACC15;
+    }
+  </style>
+</head>
+<body class="bg-yellow-50 text-neutral-950 dark:bg-neutral-950 dark:text-yellow-50 font-mono h-screen overflow-hidden flex flex-col transition-colors duration-300">
+
+  <!-- Notification Banner / Custom Toast System -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ================= AUTHENTICATION VIEWS ================= -->
+  
+  <!-- Login Screen -->
+  <div id="view-login" class="flex-1 flex items-center justify-center p-4 z-10 relative">
+    <div class="w-full max-w-md p-8 border-4 border-black bg-white dark:bg-neutral-900 brutal-shadow-lg transition-all">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="bee-wrapper text-bee-400 w-14 h-14" id="login-bee-icon"></div>
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight uppercase">LessonBee</h1>
+          <p class="text-[10px] uppercase tracking-widest text-bee-600 dark:text-bee-400 font-bold">Notebook LLM for Educators</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase mb-2">School Email Address</label>
+          <input type="email" id="login-email" placeholder="teacher@lessonbee.com" required
+            class="w-full p-3 border-2 border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 outline-none font-bold text-sm focus:border-black dark:focus:border-bee-400 transition-colors" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase mb-2">Password</label>
+          <input type="password" id="login-password" placeholder="••••••••••••" required
+            class="w-full p-3 border-2 border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 outline-none font-bold text-sm focus:border-black dark:focus:border-bee-400 transition-colors" />
+        </div>
+        <button type="submit" class="w-full p-3 font-extrabold text-sm uppercase border-2 tracking-widest transition-transform transform hover:-translate-y-0.5 border-black bg-black text-white hover:bg-neutral-800 dark:border-bee-400 dark:bg-bee-400 dark:text-black dark:hover:bg-bee-500">
+          Request OTP Access
+        </button>
+      </form>
+      
+      <div class="mt-6 flex items-center justify-between text-xs font-bold uppercase tracking-wider opacity-70">
+        <button onclick="showToast('Password reset link simulated.', 'info')" class="hover:underline hover:text-bee-500">Forgot Password?</button>
+        <button onclick="showToast('Account registration sandbox enabled.', 'info')" class="hover:underline hover:text-bee-500">Create User</button>
+      </div>
+      <div class="mt-8 pt-6 border-t-2 border-dashed border-neutral-300 dark:border-neutral-700">
+        <button onclick="fillDemoCredentials()" type="button" class="w-full py-2 bg-bee-400/10 text-bee-600 dark:text-bee-400 font-bold text-xs uppercase border-2 border-dashed border-bee-400 hover:bg-bee-400/20">
+          Use Sandbox Demo Credentials
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP Screen -->
+  <div id="view-otp" class="flex-1 flex flex-col items-center justify-center p-4 z-10 relative hide">
+    <div class="w-full max-w-md p-8 border-4 border-black bg-white dark:bg-neutral-900 brutal-shadow-lg transition-all text-center">
+      <i class="fa-solid fa-key text-5xl text-bee-400 mb-4 animate-bounce"></i>
+      <h2 class="text-2xl font-black uppercase tracking-tight">Two-Factor Authentication</h2>
+      <p class="text-xs opacity-80 mt-2 font-mono">
+        An OTP has been sent to <span id="display-email" class="underline text-bee-500"></span>.
+      </p>
+
+      <form id="otp-form" class="space-y-6 mt-6">
+        <div class="flex justify-center gap-3">
+          <input type="text" maxlength="1" class="otp-input w-14 h-14 text-center text-2xl font-extrabold border-2 outline-none border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400" required />
+          <input type="text" maxlength="1" class="otp-input w-14 h-14 text-center text-2xl font-extrabold border-2 outline-none border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400" required />
+          <input type="text" maxlength="1" class="otp-input w-14 h-14 text-center text-2xl font-extrabold border-2 outline-none border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400" required />
+          <input type="text" maxlength="1" class="otp-input w-14 h-14 text-center text-2xl font-extrabold border-2 outline-none border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400" required />
+        </div>
+        <button type="submit" class="w-full p-3 font-extrabold text-sm uppercase border-2 tracking-widest transition-transform transform hover:-translate-y-0.5 border-black bg-black text-white hover:bg-neutral-800 dark:border-bee-400 dark:bg-bee-400 dark:text-black dark:hover:bg-bee-500">
+          Authenticate Dashboard
+        </button>
+      </form>
+      <button type="button" onclick="switchView('login')" class="mt-6 w-full text-center text-xs uppercase font-extrabold opacity-60 hover:opacity-100 hover:text-bee-400 underline">
+        Back to Login
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ================= MAIN DASHBOARD ================= -->
+  <div id="view-dashboard" class="flex-1 flex flex-col h-full hide">
+    
+    <!-- Top Header -->
+    <header class="flex-none h-16 border-b-4 border-black bg-white dark:bg-neutral-900 flex items-center justify-between px-6 z-10">
+      <div class="flex items-center gap-3">
+        <div class="bee-wrapper text-bee-400 w-8 h-8" id="header-bee-icon"></div>
+        <div class="flex flex-col">
+          <span class="font-extrabold text-base tracking-tight leading-none uppercase">LessonBee</span>
+          <span class="text-[10px] opacity-80 text-bee-600 dark:text-bee-400 font-bold">Hi @<span id="nav-username"></span>!</span>
+        </div>
+      </div>
+
+      <!-- Center Controls: API Key & Search Grounding -->
+      <div class="flex items-center gap-3 max-w-xl w-full mx-4">
+        <div class="relative w-full flex gap-2 items-center">
+          <div class="relative flex-1">
+            <input type="password" id="api-key-input" placeholder="Insert Gemini API Key" 
+              class="w-full text-xs font-mono pl-3 pr-20 py-2 border-2 outline-none transition-all border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400" />
+            <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center" id="api-status"></div>
+          </div>
+          
+          <!-- Search Grounding Toggle -->
+          <button id="search-toggle" onclick="toggleWebSearch()" class="px-3 py-2 border-2 text-xs font-bold uppercase flex items-center gap-1.5 transition-all border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-bee-400">
+            <i class="fa-solid fa-globe text-neutral-400" id="search-icon"></i>
+            <span id="search-text" class="hidden md:inline">Grounding: Off</span>
+          </button>
+          
+          <!-- Dropdown for Generated Files (LessonBee Materials) -->
+          <select id="generated-files-dropdown" class="hide appearance-none text-xs font-bold uppercase py-2 pl-3 pr-8 border-2 outline-none cursor-pointer border-black dark:border-bee-400 bg-bee-400 text-black font-mono">
+            <option value="">🐝 LessonBee Materials</option>
+            <option value="ppt">📁 View Generated Slides</option>
+            <option value="quiz">📁 View Generated Quiz</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button onclick="toggleTheme()" class="p-2 border-2 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-black dark:text-white transition-colors">
+          <i id="theme-icon" class="fa-solid fa-moon"></i>
+        </button>
+        <button onclick="handleLogout()" class="p-2 border-2 border-red-500/20 text-red-500 hover:bg-red-500/10 transition-colors">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Workspace -->
+    <div class="flex-1 flex overflow-hidden">
+      
+      <!-- COLUMN 1: Sidebar -->
+      <aside class="w-1/5 min-w-[240px] flex flex-col border-r-4 border-black bg-neutral-100 dark:bg-neutral-950/60">
+        <div class="p-4 border-b-2 border-dashed border-neutral-400/40 space-y-2">
+          <button onclick="document.getElementById('pdf-upload').click()" class="w-full py-3 px-4 border-2 border-dashed font-extrabold text-xs uppercase flex items-center justify-center gap-2 border-neutral-400 dark:border-neutral-600 hover:border-black dark:hover:border-bee-400 hover:text-bee-500 transition-colors bg-white dark:bg-neutral-900">
+            <i class="fa-solid fa-upload"></i> Upload Notebook PDF
+          </button>
+          <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" />
+          
+          <button onclick="loadSampleNotebook()" class="w-full py-2 px-3 border-2 font-bold text-[10px] uppercase flex items-center justify-center gap-1 bg-yellow-400/10 text-yellow-600 dark:text-yellow-400 border-dashed border-yellow-400 hover:bg-yellow-400/20 transition-all">
+            ✨ Load Quantum Physics Demo
+          </button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3">
+          <h3 class="text-[10px] font-bold uppercase tracking-widest opacity-60">Syllabi & Materials</h3>
+          <div id="file-list" class="space-y-2">
+            <!-- Dynamically populated files -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMN 2: PDF Viewer -->
+      <main class="w-1/2 flex flex-col bg-neutral-200 dark:bg-neutral-900 border-r-4 border-black relative">
+        <div id="pdf-header" class="p-2 px-4 border-b-2 border-neutral-300 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950 flex items-center justify-between text-xs font-bold uppercase hide">
+          <span id="pdf-title" class="truncate pr-4"></span>
+          <span id="pdf-parsing-status" class="text-bee-500 flex items-center gap-1 animate-pulse shrink-0">
+            <i class="fa-solid fa-spinner fa-spin"></i> Indexing...
+          </span>
+        </div>
+        <div id="pdf-render-container" class="flex-1 w-full h-full overflow-y-auto flex flex-col items-center p-8 relative hide">
+          <!-- Rendered PDF canvases injected here -->
+        </div>
+        <div id="pdf-empty-state" class="m-auto text-center opacity-70 flex flex-col items-center max-w-sm px-4">
+          <div class="bee-wrapper text-bee-400 w-16 h-16 mb-4"></div>
+          <p class="text-sm font-bold uppercase tracking-widest mb-2">No Syllabus Selected</p>
+          <p class="text-[11px] opacity-75 uppercase leading-relaxed">
+            Upload your course syllabus PDF, lecture notes, or click the "Load Quantum Physics Demo" button to explore automated educational generation.
+          </p>
+        </div>
+      </main>
+
+      <!-- COLUMN 3: Chatbot & Tools -->
+      <aside class="w-[30%] min-w-[320px] flex flex-col bg-white dark:bg-neutral-950">
+        
+        <!-- Chat Settings -->
+        <div class="p-3 border-b-2 border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col gap-2">
+          <div class="flex justify-between items-center w-full">
+            <div class="flex items-center gap-2">
+              <span id="engine-indicator-dot" class="w-2 h-2 rounded-full bg-bee-400 animate-ping"></span>
+              <span id="engine-indicator-text" class="text-[10px] font-extrabold uppercase tracking-widest text-bee-500">Sandbox 🐝</span>
+            </div>
+            
+            <div class="relative" id="model-select-container">
+              <select id="model-select" class="appearance-none text-xs font-bold uppercase py-1 pl-3 pr-8 border-2 outline-none cursor-pointer border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400">
+                <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash</option>
+                <option value="gemini-2.5-flash-preview-09-2025">Gemini 2.5 Flash (Preview)</option>
+                <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+              </select>
+              <i class="fa-solid fa-chevron-down absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-xs"></i>
+            </div>
+          </div>
+          <div class="flex items-center justify-between border-t border-dashed border-neutral-300 dark:border-neutral-700 pt-2 mt-1">
+            <span class="text-[10px] uppercase font-bold opacity-60">Engine:</span>
+            <div class="flex gap-2">
+              <button onclick="setEngine(true)" id="btn-sandbox" class="px-2 py-0.5 text-[9px] font-bold uppercase border-2 bg-bee-400 text-black border-bee-400">Sandbox Mode</button>
+              <button onclick="setEngine(false)" id="btn-gemini" class="px-2 py-0.5 text-[9px] font-bold uppercase border-2 border-neutral-400 opacity-60 hover:opacity-100 dark:text-white">Gemini Key</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pedagogy Generative Tools -->
+        <div class="p-2 border-b-2 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-950 flex flex-col gap-2">
+          <div class="flex gap-2">
+            <button onclick="handleGenerate('quiz')" class="flex-1 py-2 px-3 border-2 border-neutral-300 dark:border-neutral-700 font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 hover:border-black hover:text-bee-500 dark:hover:border-bee-400 transition-colors bg-white dark:bg-neutral-950">
+              <i class="fa-solid fa-clipboard-question"></i> Generate Quiz (.pdf)
+            </button>
+            <button onclick="handleGenerate('ppt')" class="flex-1 py-2 px-3 border-2 border-neutral-300 dark:border-neutral-700 font-bold text-[10px] uppercase flex items-center justify-center gap-1.5 hover:border-black hover:text-bee-500 dark:hover:border-bee-400 transition-colors bg-white dark:bg-neutral-950">
+              <i class="fa-solid fa-person-chalkboard"></i> Generate Slides (.pdf)
+            </button>
+          </div>
+          <div id="live-quiz-launch-container" class="hide">
+            <button onclick="launchInteractiveQuiz()" class="w-full py-1.5 bg-green-500 text-black border-2 border-black font-extrabold text-[10px] uppercase flex items-center justify-center gap-1.5 hover:bg-green-600 transition-all">
+              <i class="fa-solid fa-circle-play"></i> Launch Practice Exam Simulator
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Feed -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+          <!-- Messages injected here -->
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="p-4 pb-0 hide">
+          <div class="flex items-center gap-1.5 text-xs text-bee-500 animate-pulse font-bold">
+            <i class="fa-solid fa-spinner fa-spin"></i> LessonBee is processing...
+          </div>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="p-3 border-t-2 border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
+          <form id="chat-form" class="flex gap-2">
+            <input type="text" id="chat-input" placeholder="Upload a PDF first to begin." disabled
+              class="flex-1 p-3 text-xs border-2 outline-none transition-all border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 focus:border-black dark:focus:border-bee-400 disabled:opacity-50" />
+            <button type="submit" id="chat-submit" disabled
+              class="p-3 border-2 flex items-center justify-center transition-all bg-black border-black text-white hover:bg-neutral-800 dark:bg-bee-400 dark:border-bee-400 dark:text-black dark:hover:bg-bee-500 disabled:opacity-50">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+
+  <!-- ================= FULLSCREEN VIEWERS ================= -->
+  
+  <!-- UNIFIED PDF VIEWER FOR QUIZ AND PPT -->
+  <div id="view-fullscreen-pdf" class="fixed inset-0 z-50 bg-neutral-900 text-white flex flex-col hide font-mono">
+    <header class="flex-none h-16 bg-black border-b border-neutral-800 flex items-center justify-between px-6">
+      <div class="flex items-center gap-3 text-bee-400 font-bold uppercase tracking-widest text-sm">
+        <i class="fa-solid fa-file-pdf"></i> <span id="fullscreen-pdf-title">Generated PDF Viewer</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <!-- Download Action inside PDF view -->
+        <button id="fullscreen-pdf-download-btn" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-black font-extrabold uppercase text-xs transition-colors border-2 border-black flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i> Download PDF
+        </button>
+        <!-- Go Back navigation Screen -->
+        <button onclick="closeViewer()" class="px-4 py-2 bg-bee-400 text-black font-extrabold uppercase text-xs hover:bg-bee-500 transition-colors border-2 border-black">
+          <i class="fa-solid fa-arrow-left mr-2"></i> Go Back
+        </button>
+      </div>
+    </header>
+    <!-- Renders PDF pages cleanly on Canvas elements to bypass sandboxing restriction blocks! -->
+    <div id="fullscreen-pdf-render-container" class="flex-1 bg-neutral-800 w-full h-full overflow-y-auto p-8 flex flex-col items-center">
+      <!-- Generated canvases drawn dynamically -->
+    </div>
+  </div>
+
+  <!-- Interactive Quiz App View -->
+  <div id="view-interactive-quiz" class="fixed inset-0 z-50 bg-yellow-50 dark:bg-neutral-950 text-neutral-900 dark:text-yellow-50 flex flex-col hide font-mono">
+    <header class="flex-none h-16 border-b-4 border-black bg-white dark:bg-neutral-900 flex items-center justify-between px-6">
+      <div class="flex items-center gap-3">
+        <div class="text-bee-400 text-xl"><i class="fa-solid fa-graduation-cap animate-bounce"></i></div>
+        <span class="font-extrabold text-sm uppercase tracking-wider" id="int-quiz-header-title">Virtual Practice Exam Simulator</span>
+      </div>
+      <button onclick="closeViewer()" class="px-4 py-2 bg-red-500 text-white font-bold uppercase text-xs hover:bg-red-600 transition-colors border-2 border-black">
+        Exit Test
+      </button>
+    </header>
+    <div class="flex-1 overflow-y-auto p-8 flex justify-center items-start">
+      <div class="w-full max-w-2xl bg-white dark:bg-neutral-900 border-4 border-black p-8 brutal-shadow relative">
+        <!-- Interactive questions -->
+        <div id="int-quiz-card">
+          <!-- Content populated via Javascript -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= LOGIC AND SCRIPTING ================= -->
+  <script>
+    // --- SVG Bee String ---
+    const beeSVG = `
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+        <ellipse cx="12" cy="13" rx="4" ry="6" fill="currentColor" stroke="#000" stroke-width="1.5" transform="rotate(-15 12 13)" />
+        <path d="M9.5 11C10.5 10.5 12.5 10.5 13.5 11.2" stroke="#000" stroke-width="1.5" stroke-linecap="round" />
+        <path d="M8.8 13.5C10 13 12.5 13 13.8 14" stroke="#000" stroke-width="1.5" stroke-linecap="round" />
+        <path d="M9.2 16C10.2 15.5 12.2 15.8 13 16.5" stroke="#000" stroke-width="1.5" stroke-linecap="round" />
+        <ellipse class="bee-wing-l" cx="8" cy="8" rx="2.5" ry="4" fill="white" fill-opacity="0.9" stroke="#000" stroke-width="1" transform="rotate(-45 8 8)" />
+        <ellipse class="bee-wing-r" cx="16" cy="9" rx="2.5" ry="4" fill="white" fill-opacity="0.9" stroke="#000" stroke-width="1" transform="rotate(35 16 9)" />
+        <path d="M11 7C10.5 5 9.5 4.5 9 4.5" stroke="#000" stroke-width="1" stroke-linecap="round" />
+        <circle cx="9" cy="4" r="1" fill="#000" />
+        <path d="M13 7C13.5 5 14.5 4.5 15 4.5" stroke="#000" stroke-width="1" stroke-linecap="round" />
+        <circle cx="15" cy="4" r="1" fill="#000" />
+      </svg>
+    `;
+
+    // Initialize UI elements
+    document.getElementById('login-bee-icon').innerHTML = beeSVG;
+    document.getElementById('header-bee-icon').innerHTML = beeSVG;
+    document.querySelector('#pdf-empty-state .bee-wrapper').innerHTML = beeSVG;
+
+    // --- PDF.js Worker Configuration ---
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+    // --- Core Application State ---
+    let state = {
+      isDarkMode: true,
+      email: '',
+      userName: '',
+      apiKey: '',
+      useSandboxAI: true,
+      googleSearchGrounding: false,
+      files: [],
+      selectedFileId: null,
+      messages: [
+        { role: 'assistant', text: "Welcome to LessonBee! 🐝\n\nI am configured for Sandbox AI Simulator. Insert your own Gemini API Key at the top to access real-time LLM features.\n\n👉 Get started quickly by uploading a curriculum/syllabus PDF or clicking \"Load Quantum Physics Demo\" on the left side!" }
+      ],
+      isTyping: false,
+      
+      // Generated Artifacts
+      generatedQuizJSON: null,
+      generatedQuizArrayBuffer: null, 
+      generatedQuizTitle: '',
+      generatedPPTArrayBuffer: null,
+      generatedPPTTitle: '',
+
+      // Interactive Quiz State
+      interactiveAnswers: {},
+      interactiveSubmitted: false
+    };
+
+    // --- Custom Toast notifications ---
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `p-3 border-2 border-black font-mono font-bold text-xs uppercase brutal-shadow transition-all transform translate-y-2 opacity-0 flex items-center justify-between gap-4 max-w-[320px] ${
+        type === 'success' ? 'bg-green-400 text-black' :
+        type === 'error' ? 'bg-red-500 text-white' :
+        'bg-bee-400 text-black'
+      }`;
+      
+      toast.innerHTML = `
+        <div class="flex items-center gap-2">
+          <i class="${type === 'success' ? 'fa-solid fa-circle-check' : type === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-info-circle'}"></i>
+          <span>${message}</span>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-xs hover:scale-115 transition-transform"><i class="fa-solid fa-xmark"></i></button>
+      `;
+      
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      }, 50);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // --- Theme Control ---
+    function toggleTheme() {
+      state.isDarkMode = !state.isDarkMode;
+      document.documentElement.classList.toggle('dark', state.isDarkMode);
+      document.getElementById('theme-icon').className = state.isDarkMode ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    }
+
+    // --- Interactive Views Navigation ---
+    function switchView(viewName) {
+      document.getElementById('view-login').classList.add('hide');
+      document.getElementById('view-otp').classList.add('hide');
+      document.getElementById('view-dashboard').classList.add('hide');
+      document.getElementById(`view-${viewName}`).classList.remove('hide');
+    }
+
+    // --- Interactive Quiz Launcher ---
+    function launchInteractiveQuiz() {
+      if (!state.generatedQuizJSON) return;
+      state.interactiveAnswers = {};
+      state.interactiveSubmitted = false;
+      document.getElementById('view-interactive-quiz').classList.remove('hide');
+      renderInteractiveQuiz();
+    }
+
+    function renderInteractiveQuiz() {
+      const qCard = document.getElementById('int-quiz-card');
+      const quiz = state.generatedQuizJSON;
+      
+      let html = `<h2 class="text-2xl font-black uppercase border-b-4 border-black pb-3 mb-6">${quiz.quizTitle || "Practice Exam Simulator"}</h2>`;
+      
+      quiz.questions.forEach((q, qIdx) => {
+        const isCorrect = state.interactiveSubmitted && state.interactiveAnswers[qIdx] === q.answer;
+        const isWrong = state.interactiveSubmitted && state.interactiveAnswers[qIdx] !== q.answer;
+        
+        html += `
+          <div class="mb-6 p-4 border-2 border-black bg-neutral-50 dark:bg-neutral-800 rounded-sm font-mono">
+            <p class="font-bold text-sm mb-3 text-neutral-800 dark:text-yellow-50">${qIdx + 1}. ${q.question}</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono">
+        `;
+        
+        q.options.forEach((opt, optIdx) => {
+          const letter = String.fromCharCode(65 + optIdx); // A, B, C, D
+          const isSelected = state.interactiveAnswers[qIdx] === letter;
+          
+          let btnClass = "border-2 border-black p-3 text-xs text-left font-bold transition-all ";
+          if (isSelected) {
+            btnClass += "bg-black text-white dark:bg-bee-400 dark:text-black";
+          } else {
+            btnClass += "bg-white text-neutral-900 dark:bg-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900";
+          }
+
+          if (state.interactiveSubmitted) {
+            if (letter === q.answer) {
+              btnClass += " !bg-green-500 !text-black"; // Show correct answer
+            } else if (isSelected && letter !== q.answer) {
+              btnClass += " !bg-red-500 !text-white"; // Show chosen wrong answer
+            }
+          }
+
+          html += `
+            <button onclick="selectInteractiveAnswer(${qIdx}, '${letter}')" ${state.interactiveSubmitted ? 'disabled' : ''} class="${btnClass}">
+              <span class="mr-1 text-bee-600 dark:text-bee-400">[ ${letter} ]</span> ${opt}
+            </button>
+          `;
+        });
+
+        html += `</div>`;
+        
+        if (state.interactiveSubmitted) {
+          html += `
+            <div class="mt-3 p-2 bg-yellow-400/10 border border-dashed border-yellow-500 text-[11px] uppercase">
+              <span class="font-black">Explanation:</span> ${q.explanation || "No explanation provided."}
+            </div>
+          `;
+        }
+        
+        html += `</div>`;
+      });
+
+      if (!state.interactiveSubmitted) {
+        html += `
+          <button onclick="submitInteractiveQuiz()" class="w-full py-3 bg-bee-400 text-black border-2 border-black font-extrabold uppercase text-sm brutal-shadow hover:translate-x-0.5 hover:translate-y-0.5">
+            Submit Practice Exam
+          </button>
+        `;
+      } else {
+        // Calculate score
+        let score = 0;
+        quiz.questions.forEach((q, idx) => {
+          if (state.interactiveAnswers[idx] === q.answer) score++;
+        });
+        
+        html += `
+          <div class="mt-6 p-4 border-2 border-black bg-bee-400/20 text-center rounded-sm">
+            <h3 class="text-xl font-black uppercase">Result: ${score} / ${quiz.questions.length}</h3>
+            <p class="text-xs uppercase mt-1">Accuracy: ${Math.round((score / quiz.questions.length) * 100)}%</p>
+            <button onclick="closeViewer()" class="mt-4 px-6 py-2 bg-black text-white font-bold uppercase text-xs hover:bg-neutral-800 transition-all">
+              Return to Dashboard
+            </button>
+          </div>
+        `;
+      }
+
+      qCard.innerHTML = html;
+    }
+
+    function selectInteractiveAnswer(qIdx, letter) {
+      state.interactiveAnswers[qIdx] = letter;
+      renderInteractiveQuiz();
+    }
+
+    function submitInteractiveQuiz() {
+      // Ensure all questions are answered
+      const quiz = state.generatedQuizJSON;
+      for (let i = 0; i < quiz.questions.length; i++) {
+        if (!state.interactiveAnswers[i]) {
+          showToast("Please answer all questions before submitting!", "warning");
+          return;
+        }
+      }
+      state.interactiveSubmitted = true;
+      renderInteractiveQuiz();
+    }
+
+    // --- Authentication Flow ---
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emailInput = document.getElementById('login-email').value;
+      if (!emailInput.endsWith('@lessonbee.com') && emailInput !== 'teacher@school.edu') {
+        showToast("Access limited to educational school emails.", "error");
+        return;
+      }
+      state.email = emailInput;
+      state.userName = emailInput.split('@')[0].toUpperCase();
+      document.getElementById('display-email').innerText = state.email;
+      switchView('otp');
+      showToast("Access code generated successfully.", "success");
+    });
+
+    function fillDemoCredentials() {
+      document.getElementById('login-email').value = 'teacher@lessonbee.com';
+      document.getElementById('login-password').value = 'lessonbee2026';
+    }
+
+    // OTP Navigation helper
+    const otpInputs = document.querySelectorAll('.otp-input');
+    otpInputs.forEach((input, idx) => {
+      input.addEventListener('input', (e) => {
+        if(e.target.value.length === 1 && idx < otpInputs.length - 1) {
+          otpInputs[idx + 1].focus();
+        }
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === "Backspace" && idx > 0 && !e.target.value) {
+          otpInputs[idx - 1].focus();
+        }
+      });
+    });
+
+    document.getElementById('otp-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('nav-username').innerText = state.userName;
+      switchView('dashboard');
+      showToast("Signed in securely as: " + state.userName, "success");
+      renderChat();
+    });
+
+    function handleLogout() {
+      state.files = [];
+      state.selectedFileId = null;
+      state.messages = [state.messages[0]];
+      state.apiKey = '';
+      state.generatedQuizJSON = null;
+      state.generatedQuizArrayBuffer = null;
+      state.generatedQuizTitle = '';
+      state.generatedPPTArrayBuffer = null;
+      state.generatedPPTTitle = '';
+      document.getElementById('api-key-input').value = '';
+      updateAPIStatus();
+      updateDropdownVisibility();
+      renderFiles();
+      renderPDFViewer();
+      switchView('login');
+      showToast("Logged out successfully.", "info");
+    }
+
+    // --- API and Engine Switching Settings ---
+    document.getElementById('api-key-input').addEventListener('input', (e) => {
+      state.apiKey = e.target.value.trim();
+      updateAPIStatus();
+    });
+
+    function updateAPIStatus() {
+      const container = document.getElementById('api-status');
+      if (state.apiKey.length > 20) {
+        container.innerHTML = `<span class="text-[10px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 border border-green-500/20">LIVE KEY</span>`;
+        setEngine(false);
+      } else if (state.apiKey.length > 0) {
+        container.innerHTML = `<span class="text-[10px] font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 border border-red-500/20">INVALID</span>`;
+      } else {
+        container.innerHTML = '';
+        setEngine(true);
+      }
+    }
+
+    function toggleWebSearch() {
+      state.googleSearchGrounding = !state.googleSearchGrounding;
+      const btn = document.getElementById('search-toggle');
+      const icon = document.getElementById('search-icon');
+      const text = document.getElementById('search-text');
+      
+      if(state.googleSearchGrounding) {
+        btn.classList.add('bg-green-500/10', 'border-green-500', 'text-green-500');
+        icon.className = "fa-solid fa-globe text-green-500";
+        text.innerText = "Grounding: On";
+        showToast("Google Search Grounding activated for live fact checking.", "success");
+      } else {
+        btn.classList.remove('bg-green-500/10', 'border-green-500', 'text-green-500');
+        icon.className = "fa-solid fa-globe text-neutral-400";
+        text.innerText = "Grounding: Off";
+        showToast("Standard Document Context lock on.", "info");
+      }
+    }
+
+    function setEngine(useSandbox) {
+      if (!useSandbox && !state.apiKey) {
+        showToast("Insert a valid Gemini API Key to run Live Mode.", "error");
+        return;
+      }
+      state.useSandboxAI = useSandbox;
+      
+      const dot = document.getElementById('engine-indicator-dot');
+      const text = document.getElementById('engine-indicator-text');
+      const btnSand = document.getElementById('btn-sandbox');
+      const btnGem = document.getElementById('btn-gemini');
+
+      if(useSandbox) {
+        dot.className = "w-2 h-2 rounded-full bg-bee-400 animate-ping";
+        text.innerText = "Sandbox 🐝";
+        btnSand.className = "px-2 py-0.5 text-[9px] font-bold uppercase border-2 bg-bee-400 text-black border-bee-400";
+        btnGem.className = "px-2 py-0.5 text-[9px] font-bold uppercase border-2 border-neutral-400 opacity-60 hover:opacity-100 dark:text-white";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-green-500 animate-ping";
+        text.innerText = "Live Gemini";
+        btnSand.className = "px-2 py-0.5 text-[9px] font-bold uppercase border-2 border-neutral-400 opacity-60 hover:opacity-100 dark:text-white";
+        btnGem.className = "px-2 py-0.5 text-[9px] font-bold uppercase border-2 bg-green-600 text-white border-green-600";
+      }
+    }
+
+    // --- Loading Prebuilt Demo Material ---
+    function loadSampleNotebook() {
+      const sampleText = `
+[Page 1]: Lecture 1: Classical vs. Quantum Mechanics. Classical objects have discrete positions. In Quantum mechanics, things are governed by Wave-Particle Duality and Schrödinger's equation: Hψ = Eψ.
+[Page 2]: Lecture 2: Heisenberg Uncertainty Principle: Δx Δp ≥ ℏ/2. You cannot measure both position and momentum simultaneously with absolute precision.
+[Page 3]: Lecture 3: Quantum Superposition & Tunneling. Particles can exist in multiple states simultaneously until measurement occurs. Tunneling allows traversal of high energy barriers.
+[Page 4]: Lecture 4: Bohr's Model of Atomic Orbitals. Energy levels are quantized: E = -13.6 eV / n^2. Energy is released or absorbed in packetized photons: ΔE = hν.
+      `;
+      
+      const fileId = "quantum-demo-id";
+      
+      // Check if already loaded
+      if (state.files.find(f => f.id === fileId)) {
+        selectFile(fileId);
+        showToast("Demo already loaded.", "info");
+        return;
+      }
+
+      const sampleFileObj = {
+        id: fileId,
+        name: "Quantum_Mechanics_101.pdf",
+        parsedData: [
+          { pageNumber: 1, text: "Lecture 1: Classical vs. Quantum Mechanics. Wave-Particle Duality, Schrödinger equation: Hψ = Eψ." },
+          { pageNumber: 2, text: "Lecture 2: Heisenberg Uncertainty Principle: Δx Δp ≥ ℏ/2. Non-simultaneous precision limitation." },
+          { pageNumber: 3, text: "Lecture 3: Quantum Superposition and Quantum Tunneling. Probabilistic wave function collapse." },
+          { pageNumber: 4, text: "Lecture 4: Bohr Model of Quantum Atom. Quantized energy shells: E = -13.6 eV / n^2." }
+        ],
+        isParsing: false,
+        isSample: true
+      };
+
+      state.files.push(sampleFileObj);
+      state.selectedFileId = fileId;
+      renderFiles();
+      renderPDFViewer();
+      updateChatInputState();
+      showToast("Quantum Mechanics Notebook loaded to sandbox workspace.", "success");
+    }
+
+    // --- File Parsing and Document Management ---
+    document.getElementById('pdf-upload').addEventListener('change', async (e) => {
+      const fileList = Array.from(e.target.files);
+      if(!fileList.length) return;
+
+      for (const file of fileList) {
+        if(file.type !== 'application/pdf') { 
+          showToast("Unsupported file type. Please upload a PDF.", "error"); 
+          continue; 
+        }
+        
+        const fileId = Math.random().toString(36).substring(7);
+        const url = URL.createObjectURL(file);
+        
+        const newFile = {
+          id: fileId, name: file.name, file: file, url: url, parsedData: null, isParsing: true
+        };
+        state.files.push(newFile);
+        if(!state.selectedFileId) state.selectedFileId = fileId;
+        
+        renderFiles();
+        renderPDFViewer();
+        showToast("Indexing syllabus text content...", "info");
+
+        // Extract Text in Background
+        try {
+          const textData = await extractTextFromPDF(file);
+          const fIdx = state.files.findIndex(f => f.id === fileId);
+          if(fIdx > -1) {
+            state.files[fIdx].parsedData = textData;
+            state.files[fIdx].isParsing = false;
+            renderFiles();
+            renderPDFViewer();
+            updateChatInputState();
+            showToast("Syllabus Indexed successfully!", "success");
+          }
+        } catch(err) {
+          console.error("Parse Error", err);
+          showToast("Error extracting text from PDF. Falling back.", "error");
+        }
+      }
+    });
+
+    async function extractTextFromPDF(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let extracted = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const text = content.items.map(item => item.str).join(' ');
+        extracted.push({ pageNumber: i, text: text });
+      }
+      return extracted;
+    }
+
+    function selectFile(id) {
+      state.selectedFileId = id;
+      renderFiles();
+      renderPDFViewer();
+      updateChatInputState();
+    }
+
+    function deleteFile(id, e) {
+      e.stopPropagation();
+      state.files = state.files.filter(f => f.id !== id);
+      if(state.selectedFileId === id) {
+        state.selectedFileId = state.files.length ? state.files[0].id : null;
+      }
+      renderFiles();
+      renderPDFViewer();
+      updateChatInputState();
+      showToast("Document deleted.", "info");
+    }
+
+    function renderFiles() {
+      const container = document.getElementById('file-list');
+      if(!state.files.length) {
+        container.innerHTML = `
+          <div class="text-center py-8 opacity-40 font-mono">
+            <i class="fa-regular fa-file-lines text-3xl mb-2 text-bee-500"></i>
+            <p class="text-[10px] uppercase font-bold">No notebooks added</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.files.map(f => `
+        <div onclick="selectFile('${f.id}')" class="p-3 border-2 cursor-pointer flex items-center justify-between transition-all brutal-shadow ${
+          state.selectedFileId === f.id 
+            ? 'bg-bee-400/10 border-bee-500 text-bee-600 dark:text-bee-400' 
+            : 'border-black dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-400 hover:border-bee-400'
+        }">
+          <div class="flex items-center gap-2 overflow-hidden w-4/5 font-mono">
+            <i class="fa-regular fa-file-pdf"></i>
+            <div class="truncate text-xs font-bold uppercase">${f.name}</div>
+          </div>
+          <button onclick="deleteFile('${f.id}', event)" class="text-red-500 hover:text-red-700 p-1"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join('');
+    }
+
+    async function renderPDFViewer() {
+      const emptyState = document.getElementById('pdf-empty-state');
+      const header = document.getElementById('pdf-header');
+      const container = document.getElementById('pdf-render-container');
+      const status = document.getElementById('pdf-parsing-status');
+      
+      const file = state.files.find(f => f.id === state.selectedFileId);
+      
+      if(!file) {
+        emptyState.classList.remove('hide');
+        header.classList.add('hide');
+        container.classList.add('hide');
+        return;
+      }
+
+      emptyState.classList.add('hide');
+      header.classList.remove('hide');
+      container.classList.remove('hide');
+      document.getElementById('pdf-title').innerText = file.name;
+      
+      if(file.isParsing) status.classList.remove('hide');
+      else status.classList.add('hide');
+
+      if (file.isSample) {
+        // Special render for Sample file
+        container.innerHTML = `
+          <div class="w-full max-w-xl mx-auto space-y-4 font-mono">
+            <div class="p-4 bg-yellow-400 text-black border-4 border-black brutal-shadow uppercase text-center font-black text-xs">
+              Syllabus Notebook Sandbox Active (Visual Preview Disabled)
+            </div>
+            ${file.parsedData.map(p => `
+              <div class="p-6 border-4 border-black bg-white dark:bg-neutral-900 brutal-shadow text-xs leading-relaxed">
+                <div class="font-extrabold uppercase text-bee-600 dark:text-bee-400 mb-2 pb-1 border-b border-dashed border-neutral-300">LECTURE SHEETS — PAGE ${p.pageNumber}</div>
+                <p class="whitespace-pre-line font-medium">${p.text}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // Native Canvas Rendering of authentic PDFs
+      container.innerHTML = `<div class="w-full flex justify-center py-10 opacity-50"><i class="fa-solid fa-spinner fa-spin text-2xl text-bee-500"></i></div>`;
+      
+      try {
+        const pdf = await pdfjsLib.getDocument(file.url).promise;
+        container.innerHTML = '';
+        for(let i=1; i<=pdf.numPages; i++) {
+          const canvas = document.createElement('canvas');
+          canvas.className = "shadow-[4px_4px_0px_0px_rgba(0,0,0,0.15)] bg-white mb-6 max-w-full h-auto border-4 border-black";
+          container.appendChild(canvas);
+          
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 1.5 });
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+        }
+      } catch(err) {
+        container.innerHTML = `<div class="text-red-500 font-bold uppercase text-xs text-center py-10">Failed to render PDF visual</div>`;
+      }
+    }
+
+    function updateChatInputState() {
+      const input = document.getElementById('chat-input');
+      const btn = document.getElementById('chat-submit');
+      if (state.selectedFileId) {
+        input.disabled = false;
+        btn.disabled = false;
+        input.placeholder = "Ask LessonBee standard queries...";
+      } else {
+        input.disabled = true;
+        btn.disabled = true;
+        input.placeholder = "Upload a PDF first to begin.";
+      }
+    }
+
+    function renderChat() {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = state.messages.map(m => {
+        const isUser = m.role === 'user';
+        const classes = isUser 
+          ? 'bg-bee-400 text-black border-black' 
+          : (m.type === 'error' ? 'bg-red-500/10 text-red-500 border-red-500' : 'bg-neutral-100 border-black text-neutral-900 dark:bg-neutral-900 dark:border-neutral-800 dark:text-white');
+        
+        return `
+          <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'} font-mono">
+            <div class="max-w-[85%] p-3 text-xs leading-relaxed border-2 ${classes} brutal-shadow">
+              <p class="whitespace-pre-line font-medium">${m.text}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+      
+      // Auto-render math expressions with KaTeX
+      try {
+        renderMathInElement(container, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ],
+          throwOnError: false
+        });
+      } catch(err) {
+        console.error("KaTeX failed to render: ", err);
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('chat-input').value.trim();
+      if(!val) return;
+      
+      state.messages.push({ role: 'user', text: val });
+      document.getElementById('chat-input').value = '';
+      renderChat();
+      processAIRequest(val, 'normal');
+    });
+
+    // --- Dynamic API Call with Safe Direct Reading ---
+    async function makeGeminiApiCall(payload) {
+      // Securely pull whatever model is currently physically selected in the UI dropdown.
+      const model = document.getElementById('model-select').value || "gemini-2.5-flash";
+      const actualUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`;
+      
+      const delays = [1000, 2000, 4000, 8000, 16000];
+      const maxRetries = 5;
+      
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(actualUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          
+          if (response.ok) {
+            return await response.json();
+          }
+          
+          const errData = await response.json();
+          const errMsg = errData.error?.message || `HTTP Error ${response.status}`;
+          
+          // Retry on Rate Limits or Server Drops
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise(res => setTimeout(res, delays[attempt]));
+              continue;
+            }
+          }
+          throw new Error(errMsg);
+        } catch (err) {
+          // If network error, handle retry
+          if (attempt < maxRetries && err.message.includes('Failed to fetch')) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    function handleGenerate(type) {
+      if(!state.selectedFileId) {
+        showToast("Please select a syllabus document first.", "warning");
+        return;
+      }
+      const prompt = type === 'quiz' ? "Generate a curriculum quiz" : "Generate a presentation outline";
+      processAIRequest(prompt, type);
+    }
+
+    async function processAIRequest(prompt, type) {
+      const file = state.files.find(f => f.id === state.selectedFileId);
+      state.isTyping = true;
+      document.getElementById('typing-indicator').classList.remove('hide');
+      document.getElementById('chat-input').disabled = true;
+      document.getElementById('chat-submit').disabled = true;
+
+      let replyText = "";
+      let success = true;
+
+      // Sandbox fallback mode (always available for easy testing without keys)
+      if (state.useSandboxAI) {
+        await new Promise(r => setTimeout(r, 1200));
+        
+        if (type === 'quiz') {
+          const sampleQuiz = {
+            quizTitle: "Curriculum Performance Sandbox Quiz",
+            questions: [
+              {
+                question: "According to wave-particle duality, what equation rules quantum states?",
+                options: ["Schrödinger: Hψ = Eψ", "Newton: F = ma", "Einstein: E = mc²", "Hooke: F = -kx"],
+                answer: "A",
+                explanation: "Schrödinger's famous wave equation explains quantum state vectors ($H\\psi = E\\psi$)."
+              },
+              {
+                question: "What does Heisenberg's uncertainty principle state?",
+                options: [
+                  "Energy is lost in large waves",
+                  "Positions and momentum cannot both be perfectly determined",
+                  "Atoms contain no electrons",
+                  "Gravity moves faster than light"
+                ],
+                answer: "B",
+                explanation: "The mechanical limits are governed by the equation $\\Delta x \\Delta p \\ge \\hbar/2$."
+              },
+              {
+                question: "Which model shows quantized atomic energy levels?",
+                options: ["Standard Bohr Model", "Thomson Pudding Model", "Classical Orbiting Model", "String Theory Limit"],
+                answer: "A",
+                explanation: "Bohr's model states orbits are structured at $E = -13.6 \\text{ eV} / n^2$."
+              }
+            ]
+          };
+          
+          state.generatedQuizJSON = sampleQuiz;
+          await compileQuizPDF(sampleQuiz, file.name);
+          replyText = "Generated curriculum quiz handout successfully in Sandbox mode. You can view the live PDF preview or launch the Interactive Test Simulator.";
+        } 
+        else if (type === 'ppt') {
+          const sampleSlides = [
+            {
+              title: "Lesson Introduction: Wave Mechanics",
+              bullets: [
+                "Exploring wave-particle duality and Schrödinger limits.",
+                "How atomic particles operate probabilistically.",
+                "Understanding the quantization constant ($h = 6.626 \\times 10^{-34} \\text{ J}\\cdot\\text{s}$)."
+              ]
+            },
+            {
+              title: "The Uncertainty Principle",
+              bullets: [
+                "Uncertainty governs position and momentum boundaries.",
+                "Defined by: $\\Delta x \\Delta p \\ge \\hbar / 2$.",
+                "Fundamental property of physical matter, not poor tools."
+              ]
+            }
+          ];
+          
+          await compilePPT(sampleSlides, file.name);
+          replyText = "Generated full presentation outline successfully in Sandbox mode. View slides using the dropdown above.";
+        } 
+        else {
+          let matchedSentence = null;
+          let matchPage = 1;
+          
+          // Sandbox Keyword Extractor (Reads uploaded file to answer query)
+          if (file.parsedData && file.parsedData.length > 0) {
+            const queryWords = prompt.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3 && !['what', 'when', 'where', 'which', 'how', 'this', 'that', 'from', 'does', 'with', 'have', 'your', 'about'].includes(w));
+            for (const page of file.parsedData) {
+              const sentences = page.text.match(/[^.?!]+[.?!]+/g) || [page.text];
+              for (const sentence of sentences) {
+                 const lowerSentence = sentence.toLowerCase();
+                 if (queryWords.length > 0 && queryWords.some(w => lowerSentence.includes(w))) {
+                    matchedSentence = sentence.trim();
+                    matchPage = page.pageNumber;
+                    break;
+                 }
+              }
+              if (matchedSentence) break;
+            }
+          }
+
+          if (matchedSentence) {
+            replyText = `### Sandbox Extracted Context from "${file.name}"\n\nFound relevant information on **Page ${matchPage}**:\n> "${matchedSentence}"\n\n*(Note: Insert a Gemini API Key at the top to unlock full intelligent synthesis & natural language answers).*`;
+          } else {
+            replyText = `### Sandbox Response Regarding: "${file.name}"\n\nYou asked: "${prompt}"\n\nCould not find a direct keyword match in the sandbox document. \n\n*(Simulated Sandbox Mode. Insert your Gemini API key for true LLM answering!)*`;
+          }
+        }
+      } 
+      else {
+        // --- LIVE MODE USING GEMINI API ---
+        try {
+          const context = file.parsedData ? file.parsedData.map(p => `[Page ${p.pageNumber}]: ${p.text}`).join('\n\n') : "";
+          
+          let sysInst = "You are LessonBee, a brilliant helpful notebook AI for schoolteachers. Respond to educational queries with clear markdown. Include math expressions in LaTeX form using single $ or double $$ delimiters.";
+          
+          let responseSchema = null;
+          let responseMimeType = "text/plain";
+          
+          if (type === 'quiz') {
+            sysInst = "You are a curriculum test generator. Generate a 3-question multiple choice Quiz strictly using context materials. Ensure the output is valid JSON according to the schema provided.";
+            responseMimeType = "application/json";
+            responseSchema = {
+              type: "OBJECT",
+              properties: {
+                quizTitle: { type: "STRING" },
+                questions: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      question: { type: "STRING" },
+                      options: { type: "ARRAY", items: { type: "STRING" } }, // Maximum 4 options
+                      answer: { type: "STRING" }, // Single uppercase letter: A, B, C, or D
+                      explanation: { type: "STRING" }
+                    },
+                    required: ["question", "options", "answer", "explanation"]
+                  }
+                }
+              },
+              required: ["quizTitle", "questions"]
+            };
+          } else if (type === 'ppt') {
+            sysInst = "You are a lesson presentation generator. Generate a 3-slide lesson deck strictly from context materials. Ensure the output is valid JSON according to the schema provided.";
+            responseMimeType = "application/json";
+            responseSchema = {
+              type: "OBJECT",
+              properties: {
+                slides: {
+                  type: "ARRAY",
+                  items: {
+                    type: "OBJECT",
+                    properties: {
+                      title: { type: "STRING" },
+                      bullets: { type: "ARRAY", items: { type: "STRING" } } // Max 4 bullet points
+                    },
+                    required: ["title", "bullets"]
+                  }
+                }
+              },
+              required: ["slides"]
+            };
+          }
+
+          const payload = {
+            contents: [{ parts: [{ text: `Context Materials:\n${context}\n\nRequest prompt: ${prompt}` }] }],
+            systemInstruction: { parts: [{ text: sysInst }] },
+            generationConfig: {
+              responseMimeType: responseMimeType
+            }
+          };
+
+          if (responseSchema) {
+            payload.generationConfig.responseSchema = responseSchema;
+          }
+
+          // Search Grounding Integration (ONLY apply if standard text request, to prevent tool use + json conflict)
+          if (state.googleSearchGrounding && type === 'normal') {
+            payload.tools = [{ "google_search": {} }];
+          }
+
+          const data = await makeGeminiApiCall(payload);
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          
+          if (!rawText) throw new Error("No response returned from Gemini.");
+
+          if (type === 'quiz') {
+            const parsedQuiz = JSON.parse(rawText);
+            state.generatedQuizJSON = parsedQuiz;
+            await compileQuizPDF(parsedQuiz, file.name);
+            replyText = `Generated live curriculum quiz: **${parsedQuiz.quizTitle}** with ${parsedQuiz.questions.length} questions. You can view the formatted handout PDF or launch the classroom interactive test generator from the panel above.`;
+          } else if (type === 'ppt') {
+            const parsedPPT = JSON.parse(rawText);
+            await compilePPT(parsedPPT.slides, file.name);
+            replyText = `Generated live presentation slide deck with ${parsedPPT.slides.length} slides. View and download them via the LessonBee Materials dropdown above.`;
+          } else {
+            replyText = rawText;
+          }
+
+        } catch(err) {
+          console.error(err);
+          // Graceful handling of specific errors
+          if (err.message.includes('Quota exceeded') || err.message.includes('429')) {
+             replyText = "⚠️ **API Quota Exceeded:** You have temporarily exhausted your free tier API requests. Please wait a moment and try again, or use a different API key.";
+          } else {
+             replyText = "API Error Occurred: " + err.message;
+          }
+          success = false;
+        }
+      }
+
+      state.messages.push({ 
+        role: 'assistant', 
+        text: replyText, 
+        type: success ? type : 'error' 
+      });
+      
+      state.isTyping = false;
+      document.getElementById('typing-indicator').classList.add('hide');
+      updateChatInputState();
+      renderChat();
+    }
+
+    // --- Native PDF Generation & Custom Direct Previewing (jsPDF) ---
+    async function compileQuizPDF(quizData, docName) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      // Branding Header
+      doc.setFillColor(26, 26, 26);
+      doc.rect(0, 0, 210, 38, 'F');
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(20);
+      doc.setTextColor(250, 204, 21); // Yellow
+      doc.text("LESSONBEE SYLLABUS HANDOUT", 15, 18);
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`Source Syllabus Material: ${docName}`, 15, 28);
+      
+      let y = 52;
+      
+      // Main Quiz Section
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.setTextColor(33, 33, 33);
+      doc.text(quizData.quizTitle || "Classroom Syllabus Evaluation", 15, y);
+      y += 12;
+
+      quizData.questions.forEach((q, idx) => {
+        if (y > 250) { doc.addPage(); y = 20; }
+        
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        
+        const questionLines = doc.splitTextToSize(`${idx + 1}. ${q.question}`, 180);
+        doc.text(questionLines, 15, y);
+        y += (questionLines.length * 5) + 2;
+
+        doc.setFont("helvetica", "normal");
+        q.options.forEach((opt, optIdx) => {
+          if (y > 270) { doc.addPage(); y = 20; }
+          const letter = String.fromCharCode(65 + optIdx);
+          doc.text(`[  ] ${letter}) ${opt}`, 22, y);
+          y += 6;
+        });
+        y += 4;
+      });
+
+      // Append Answer Key page at the end
+      doc.addPage();
+      doc.setFillColor(242, 242, 242);
+      doc.rect(0, 0, 210, 297, 'F');
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.setTextColor(0, 0, 0);
+      doc.text("TEACHER KEY & PERFORMANCE METRICS", 15, 25);
+      
+      let keyY = 40;
+      quizData.questions.forEach((q, idx) => {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(11);
+        doc.text(`Q${idx + 1}: Correct Answer (${q.answer})`, 15, keyY);
+        keyY += 5;
+        
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        const expLines = doc.splitTextToSize(`Explanation: ${q.explanation}`, 175);
+        doc.text(expLines, 15, keyY);
+        keyY += (expLines.length * 5) + 8;
+      });
+
+      // Secure raw ArrayBuffer to preview perfectly with pdf.js and bypass iframe block blocks
+      state.generatedQuizArrayBuffer = doc.output('arraybuffer');
+      state.generatedQuizTitle = `LessonBee_Quiz_${Date.now()}.pdf`;
+      
+      updateDropdownVisibility();
+      // Reveal the simulator launch buttons
+      document.getElementById('live-quiz-launch-container').classList.remove('hide');
+    }
+
+    // --- High-Fidelity Fallback PDF Presentation Generator (Using Landscape jsPDF) ---
+    async function compilePPT(slides, docName) {
+      const { jsPDF } = window.jspdf;
+      // Configure for presentation landscape format
+      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+      
+      // Title slide layout
+      doc.setFillColor(23, 23, 23);
+      doc.rect(0, 0, 297, 210, 'F');
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(36);
+      doc.setTextColor(250, 204, 21); // FACC15
+      doc.text("LessonBee Curriculum Deck", 148.5, 90, { align: "center" });
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(16);
+      doc.setTextColor(229, 229, 229);
+      doc.text(`Document Source: ${docName}`, 148.5, 110, { align: "center" });
+      
+      doc.setFontSize(11);
+      doc.setTextColor(163, 163, 163);
+      doc.text("Generated via LessonBee Notebook LLM Engine", 148.5, 130, { align: "center" });
+
+      slides.forEach(s => {
+        doc.addPage();
+        doc.setFillColor(255, 255, 255);
+        doc.rect(0, 0, 297, 210, 'F');
+        
+        // Header line
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(28);
+        doc.setTextColor(17, 24, 39);
+        const titleLines = doc.splitTextToSize(s.title, 260);
+        doc.text(titleLines, 15, 30);
+        
+        let y = 30 + (titleLines.length * 10) + 10;
+        
+        // Formatted bullets
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(18);
+        doc.setTextColor(55, 65, 81);
+        
+        s.bullets.forEach(b => {
+          const bulletLines = doc.splitTextToSize(`• ${b}`, 250);
+          doc.text(bulletLines, 20, y);
+          y += (bulletLines.length * 8) + 4;
+        });
+      });
+
+      state.generatedPPTArrayBuffer = doc.output('arraybuffer');
+      state.generatedPPTTitle = `LessonBee_Slides_${Date.now()}.pdf`;
+
+      updateDropdownVisibility();
+    }
+
+    // --- Unified Fullscreen PDF Viewer ---
+    async function renderFullscreenPDF(pdfArrayBuffer) {
+      const container = document.getElementById('fullscreen-pdf-render-container');
+      container.innerHTML = `<div class="w-full flex justify-center py-10 opacity-50"><i class="fa-solid fa-spinner fa-spin text-2xl text-bee-500"></i></div>`;
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: pdfArrayBuffer }).promise;
+        container.innerHTML = '';
+        for(let i=1; i<=pdf.numPages; i++) {
+          const canvas = document.createElement('canvas');
+          canvas.className = "shadow-[4px_4px_0px_0px_rgba(0,0,0,0.3)] bg-white mb-6 max-w-full h-auto border-4 border-black";
+          container.appendChild(canvas);
+          
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale: 1.5 });
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
+        }
+      } catch(err) {
+        container.innerHTML = `<div class="text-red-500 font-bold uppercase text-xs text-center py-10">Failed to render PDF preview: ${err.message}</div>`;
+      }
+    }
+
+    function openFullscreenPDF(type) {
+      const buffer = type === 'ppt' ? state.generatedPPTArrayBuffer : state.generatedQuizArrayBuffer;
+      const title = type === 'ppt' ? "Generated Slides Viewer" : "Generated Quiz Handout";
+      if (!buffer) return;
+
+      document.getElementById('fullscreen-pdf-title').innerText = title;
+      
+      // Setup dynamic download button logic
+      document.getElementById('fullscreen-pdf-download-btn').onclick = () => {
+        const blob = new Blob([buffer], { type: 'application/pdf' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = type === 'ppt' ? state.generatedPPTTitle : state.generatedQuizTitle;
+        link.click();
+        showToast("PDF file downloaded successfully!", "success");
+      };
+
+      document.getElementById('view-fullscreen-pdf').classList.remove('hide');
+      renderFullscreenPDF(buffer);
+    }
+
+
+    // --- Dropdown Management (LessonBee Materials) ---
+    function updateDropdownVisibility() {
+      const dropdown = document.getElementById('generated-files-dropdown');
+      if (state.generatedPPTArrayBuffer || state.generatedQuizArrayBuffer) {
+        dropdown.classList.remove('hide');
+        dropdown.innerHTML = `<option value="">🐝 LessonBee Materials</option>`;
+        if (state.generatedPPTArrayBuffer) dropdown.innerHTML += `<option value="ppt">📁 View Generated Slides</option>`;
+        if (state.generatedQuizArrayBuffer) dropdown.innerHTML += `<option value="quiz">📁 View Generated Quiz</option>`;
+      } else {
+        dropdown.classList.add('hide');
+      }
+    }
+
+    document.getElementById('generated-files-dropdown').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === 'ppt' || val === 'quiz') openFullscreenPDF(val);
+      e.target.selectedIndex = 0; // reset
+    });
+
+    function closeViewer() {
+      document.getElementById('view-fullscreen-pdf').classList.add('hide');
+      document.getElementById('view-interactive-quiz').classList.add('hide');
+    }
+
+    // Initialize CSS sync on start
+    toggleTheme(); toggleTheme();
+  </script>
+</body>
+</html>
